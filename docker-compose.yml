@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: securecrowd-db
+    environment:
+      MONGO_INITDB_DATABASE: securecrowd
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - securecrowd-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: securecrowd-backend
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/securecrowd
+      PORT: 5000
+      NODE_ENV: development
+      JWT_SECRET: your_jwt_secret_key_change_in_production
+      CORS_ORIGIN: http://localhost:3000
+    ports:
+      - "5000:5000"
+      - "5001:5001"
+    depends_on:
+      - mongodb
+    networks:
+      - securecrowd-network
+    volumes:
+      - ./backend:/app/backend
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: securecrowd-frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:5000
+      NEXT_PUBLIC_SOCKET_URL: http://localhost:5001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - securecrowd-network
+    volumes:
+      - ./frontend:/app/frontend
+
+volumes:
+  mongodb_data:
+
+networks:
+  securecrowd-network:
+    driver: bridge
